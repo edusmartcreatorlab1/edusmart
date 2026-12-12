@@ -9,7 +9,7 @@ const poppins = Poppins({
 });
 
 const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://edusmart-digital.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://edusmart-three.vercel.app"
 ).replace(/\/+$/, "");
 
 export const metadata: Metadata = {
