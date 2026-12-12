@@ -505,9 +505,9 @@ export default function Home() {
                       product.sampleLink.includes("ID_FILE")
                     }
                     className={`mt-2 block rounded-full px-2 py-2 text-center text-[10px] font-bold text-white transition sm:text-xs ${!product.sampleLink ||
-                        product.sampleLink.includes("ID_FILE")
-                        ? "cursor-not-allowed bg-gray-400"
-                        : "bg-[#C43C74] hover:bg-[#A83265]"
+                      product.sampleLink.includes("ID_FILE")
+                      ? "cursor-not-allowed bg-gray-400"
+                      : "bg-[#E85D75] hover:bg-[#C43C74]"
                       }`}
                   >
                     {product.sampleLink &&
