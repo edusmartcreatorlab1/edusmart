@@ -22,7 +22,8 @@ type Notice = {
 } | null;
 
 const PROMO_DOMAIN_STORAGE_KEY = "edusmart_promo_base_url";
-const ENV_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "";
+const DEFAULT_SITE_URL = "https://edusmart-digital.vercel.app";
+const ENV_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL;
 
 function makeSlug(value: string) {
   return value
@@ -445,7 +446,7 @@ export default function KelolaMemberPage() {
               <input
                 value={promoDomainInput}
                 onChange={(e) => handlePromoDomainChange(e.target.value)}
-                placeholder="https://nama-project-kamu.vercel.app"
+                placeholder="https://edusmart-digital.vercel.app"
                 className="w-full border border-[#EEDCE5] rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C43C74]"
               />
             </div>
