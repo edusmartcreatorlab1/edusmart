@@ -222,7 +222,16 @@ export default function Home() {
   >("idle");
 
   useEffect(() => {
-    const supabase = createClient();
+    let supabase: ReturnType<typeof createClient>;
+    try {
+      supabase = createClient();
+    } catch (err) {
+      console.error("Konfigurasi Supabase belum lengkap:", err);
+      setStoreUrl("");
+      setStoreStatus("missing");
+      return;
+    }
+
     let cancelled = false;
     setStoreStatus("loading");
 

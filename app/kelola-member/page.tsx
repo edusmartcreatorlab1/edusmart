@@ -21,6 +21,9 @@ type Notice = {
   text: string;
 } | null;
 
+const PROMO_DOMAIN_STORAGE_KEY = "edusmart_promo_base_url";
+const ENV_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "";
+
 function makeSlug(value: string) {
   return value
     .normalize("NFD")
@@ -31,10 +34,25 @@ function makeSlug(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+function normalizeBaseUrl(value: string) {
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(trimmed)) {
+    return `http://${trimmed}`;
+  }
+  return `https://${trimmed}`;
+}
+
+function isLocalhostUrl(url: string) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url);
+}
+
 export default function KelolaMemberPage() {
   const [adminCode, setAdminCode] = useState("");
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [origin, setOrigin] = useState("");
+  const [promoDomainInput, setPromoDomainInput] = useState("");
 
   const [members, setMembers] = useState<Member[]>([]);
   const [name, setName] = useState("");
@@ -53,10 +71,41 @@ export default function KelolaMemberPage() {
   const [notice, setNotice] = useState<Notice>(null);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    const currentOrigin = normalizeBaseUrl(window.location.origin);
+    setOrigin(currentOrigin);
+
+    const envUrl = normalizeBaseUrl(ENV_SITE_URL);
+    if (envUrl) {
+      setPromoDomainInput(envUrl);
+      return;
+    }
+
+    if (!isLocalhostUrl(currentOrigin)) {
+      setPromoDomainInput(currentOrigin);
+      return;
+    }
+
+    const saved = normalizeBaseUrl(
+      window.localStorage.getItem(PROMO_DOMAIN_STORAGE_KEY) || "",
+    );
+    setPromoDomainInput(saved || currentOrigin);
   }, []);
 
-  const previewUrl = origin ? `${origin}/${slug || "nama-member"}` : `/${slug || "nama-member"}`;
+  const effectiveBaseUrl = normalizeBaseUrl(promoDomainInput) || origin;
+  const usingLocalhost = isLocalhostUrl(effectiveBaseUrl);
+  const previewUrl = effectiveBaseUrl
+    ? `${effectiveBaseUrl}/${slug || "nama-member"}`
+    : `/${slug || "nama-member"}`;
+
+  function handlePromoDomainChange(value: string) {
+    setPromoDomainInput(value);
+    const normalized = normalizeBaseUrl(value);
+    if (normalized && !isLocalhostUrl(normalized)) {
+      window.localStorage.setItem(PROMO_DOMAIN_STORAGE_KEY, normalized);
+    } else if (!value.trim()) {
+      window.localStorage.removeItem(PROMO_DOMAIN_STORAGE_KEY);
+    }
+  }
 
   async function parseResponse(response: Response) {
     const contentType = response.headers.get("content-type") || "";
@@ -138,7 +187,7 @@ export default function KelolaMemberPage() {
       setStoreUrl("");
       setNotice({
         type: "success",
-        text: `Member berhasil ditambahkan! Link promosi: ${origin}/${createdSlug}`,
+        text: `Member berhasil ditambahkan! Link promosi: ${effectiveBaseUrl}/${createdSlug}`,
       });
     } catch (error) {
       setNotice({
@@ -279,7 +328,7 @@ export default function KelolaMemberPage() {
   }
 
   async function copyLink(slugValue: string) {
-    const fullUrl = `${origin || window.location.origin}/${slugValue}`;
+    const fullUrl = `${effectiveBaseUrl || window.location.origin}/${slugValue}`;
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopiedSlug(slugValue);
@@ -386,6 +435,49 @@ export default function KelolaMemberPage() {
           </div>
         )}
 
+        {/* PENGATURAN DOMAIN LINK PROMOSI */}
+        <section className="bg-white border border-[#EEDCE5] rounded-3xl shadow-sm p-5 md:p-6">
+          <div className="flex flex-col md:flex-row md:items-end gap-3">
+            <div className="flex-1">
+              <label className="block text-sm font-bold text-[#263F46] mb-1.5">
+                Domain Link Promosi (Vercel / Domain Utama)
+              </label>
+              <input
+                value={promoDomainInput}
+                onChange={(e) => handlePromoDomainChange(e.target.value)}
+                placeholder="https://nama-project-kamu.vercel.app"
+                className="w-full border border-[#EEDCE5] rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C43C74]"
+              />
+            </div>
+            {origin && effectiveBaseUrl !== origin && (
+              <button
+                type="button"
+                onClick={() => handlePromoDomainChange(origin)}
+                className="border border-gray-300 text-[#263F46] hover:bg-gray-50 rounded-xl px-4 py-2.5 text-xs font-semibold shrink-0"
+              >
+                Gunakan Domain Saat Ini
+              </button>
+            )}
+          </div>
+          {usingLocalhost ? (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-3">
+              Saat ini masih memakai <strong>localhost</strong>. Tempel domain
+              Vercel kamu di kolom atas (atau isi{" "}
+              <code>NEXT_PUBLIC_SITE_URL</code> di <code>.env.local</code>) agar
+              semua link member otomatis memakai domain Vercel kamu.
+            </p>
+          ) : (
+            <p className="text-xs text-[#647477] mt-2">
+              Semua link promosi dan tombol &ldquo;Salin Link&rdquo; otomatis
+              menggunakan domain{" "}
+              <span className="font-semibold text-[#C43C74]">
+                {effectiveBaseUrl}
+              </span>
+              .
+            </p>
+          )}
+        </section>
+
         {/* FORM TAMBAH MEMBER */}
         <section className="bg-white border border-[#EEDCE5] rounded-3xl shadow-sm p-6 md:p-8">
           <h2 className="text-xl font-extrabold text-[#263F46] mb-5">
@@ -484,7 +576,7 @@ export default function KelolaMemberPage() {
               {members.map((member) => {
                 const isEditing = editingId === member.id;
                 const isBusy = busyId === member.id;
-                const memberPromoUrl = `${origin}/${member.slug}`;
+                const memberPromoUrl = `${effectiveBaseUrl}/${member.slug}`;
                 const memberStoreUrl =
                   member.member_stores?.[0]?.store_url || "-";
 
@@ -584,7 +676,7 @@ export default function KelolaMemberPage() {
                               : "Salin Link"}
                           </button>
                           <a
-                            href={`/${member.slug}`}
+                            href={memberPromoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="border border-[#C43C74] text-[#C43C74] hover:bg-[#F7E7EF] rounded-xl px-3.5 py-2 text-xs font-bold transition"
