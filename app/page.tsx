@@ -20,7 +20,7 @@ const freeProducts = [
   {
     title: "Capybara Coloring Book",
     description: "Aktivitas mewarnai cozy capybara.",
-    category: "WORKSHEET",
+    category: "GRATIS",
     image:
       "https://drive.google.com/file/d/15oD_WW6pN9SqGocuVSwkxzDsE1kfUdSI/view?usp=drive_link",
     action: "Lihat Sampel",
@@ -30,7 +30,7 @@ const freeProducts = [
   {
     title: "Coloring Book Sea Animals",
     description: "Aktivitas mewarnai hewan laut.",
-    category: "WORKSHEET",
+    category: "GRATIS",
     image:
       "https://drive.google.com/file/d/1DRMJhnS36nVW3QVxX768cw_RW3aiDuw7/view?usp=drive_link",
     action: "Lihat Sampel",
@@ -40,7 +40,7 @@ const freeProducts = [
   {
     title: "Worksheet Tracing",
     description: "Buku berbagai aktivitas untuk anak.",
-    category: "WORKSHEET",
+    category: "GRATIS",
     image:
       "https://drive.google.com/file/d/1x9NYcJPyjgRTH4YjQvAR-G2j55_jZMMC/view?usp=drive_link",
     action: "Lihat Sampel",
@@ -50,7 +50,7 @@ const freeProducts = [
   {
     title: "Worksheet Aktivitas Matching",
     description: "Aktivitas mencocokkan gambar untuk anak.",
-    category: "WORKSHEET",
+    category: "GRATIS",
     image:
       "https://drive.google.com/file/d/1QRtJyDT5G9w5CFCFUIjL43kDHCIK5ZFi/view?usp=drive_link",
     action: "Lihat Sampel",
@@ -60,7 +60,7 @@ const freeProducts = [
   {
     title: "Drake dan Ksatria Kecil",
     description: "Video dongeng animasi untuk anak.",
-    category: "VIDEOANIMASI",
+    category: "GRATIS",
     image:
       "https://drive.google.com/file/d/1htzUZJtfDjTJOsLO3hfcSNvCmqnb3576/view?usp=drive_link",
     action: "Lihat Sampel",
@@ -70,7 +70,7 @@ const freeProducts = [
   {
     title: "Kelinci Kecil Takut Gelap",
     description: "Aktivitas mewarnai cozy capybara.",
-    category: "STORYBOOK",
+    category: "GRATIS",
     image:
       "https://drive.google.com/file/d/1nMbNg4v2Hi1OjDzyp1UHsgtuxLopO6E8/view?usp=drive_link",
     action: "Lihat Sampel",
@@ -80,7 +80,7 @@ const freeProducts = [
   {
     title: "Kisah Nabi Yusuf",
     description: "Buku cerita kisah nabi yusuf.",
-    category: "EBOOK",
+    category: "GRATIS",
     image:
       "https://drive.google.com/file/d/1GFBA1kWNMZpWWyuouRCw93KHOIhevx7o/view?usp=drive_link",
     action: "Lihat Sampel",
@@ -89,7 +89,7 @@ const freeProducts = [
   {
     title: "Game Edukasi Matematika",
     description: "Game Interaktif untuk anak.",
-    category: "GAME",
+    category: "GRATIS",
     image:
       "https://drive.google.com/file/d/1qeVerTeCYLkP6SbWvR6CP3VeEbH0_-Ta/view?usp=drive_link",
     action: "Lihat Sampel",
@@ -504,15 +504,14 @@ export default function Home() {
                       !product.sampleLink ||
                       product.sampleLink.includes("ID_FILE")
                     }
-                    className={`mt-2 block rounded-full px-2 py-2 text-center text-[10px] font-bold text-white transition sm:text-xs ${
-                      !product.sampleLink ||
-                      product.sampleLink.includes("ID_FILE")
+                    className={`mt-2 block rounded-full px-2 py-2 text-center text-[10px] font-bold text-white transition sm:text-xs ${!product.sampleLink ||
+                        product.sampleLink.includes("ID_FILE")
                         ? "cursor-not-allowed bg-gray-400"
                         : "bg-[#C43C74] hover:bg-[#A83265]"
-                    }`}
+                      }`}
                   >
                     {product.sampleLink &&
-                    !product.sampleLink.includes("ID_FILE")
+                      !product.sampleLink.includes("ID_FILE")
                       ? product.action
                       : "Sampel Belum Tersedia"}
                   </a>
