@@ -1,20 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { createClient } from "./utils/supabase/client";
 import { Poppins } from "next/font/google";
 
 const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
 });
-
-const STORE_LINKS: Record<string, string> = {
-  // Setiap alamat halaman memiliki tautan tujuan yang dapat diatur sendiri.
-  ika: "https://lynk.id/ganti-link-toko-ika",
-  sarah: "https://lynk.id/ganti-link-toko-sarah",
-  "bunda-ayu": "https://lynk.id/ganti-link-toko-ayu",
-};
 
 const freeProducts = [
   {
@@ -193,10 +187,6 @@ const faqs = [
   },
 ];
 
-function getStoreUrl(storeUrl: string) {
-  return storeUrl || "#hubungi";
-}
-
 function getDriveImageUrl(url: string) {
   if (!url) return "";
 
@@ -209,13 +199,66 @@ function getDriveImageUrl(url: string) {
   return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1000`;
 }
 
+function normalizeExternalUrl(url?: string | null) {
+  const trimmed = (url ?? "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 export default function Home() {
-  const params = useParams<{ member: string }>();
-  const slug = (params?.member || "").toLowerCase();
-  const storeUrl = STORE_LINKS[slug] || "";
+  const params = useParams<{ member?: string | string[] }>();
+  const rawMember = Array.isArray(params?.member)
+    ? params.member[0]
+    : params?.member;
+  const slug = rawMember
+    ? decodeURIComponent(rawMember).trim().toLowerCase()
+    : "";
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const destinationUrl = getStoreUrl(storeUrl);
+  const [storeUrl, setStoreUrl] = useState("");
+  const [storeStatus, setStoreStatus] = useState<
+    "idle" | "loading" | "ready" | "missing"
+  >("idle");
+
+  useEffect(() => {
+    const supabase = createClient();
+    let cancelled = false;
+    setStoreStatus("loading");
+
+    async function loadStore() {
+      const baseQuery = supabase
+        .from("member_stores")
+        .select("store_url, members!inner(slug, status)")
+        .eq("members.status", "active");
+
+      const { data, error } = slug
+        ? await baseQuery.ilike("members.slug", slug).limit(1).maybeSingle()
+        : await baseQuery
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+
+      if (cancelled) return;
+
+      if (error) {
+        console.error("Gagal mengambil link toko:", error.message);
+        setStoreUrl("");
+        setStoreStatus("missing");
+        return;
+      }
+
+      const resolvedUrl = normalizeExternalUrl(data?.store_url);
+      setStoreUrl(resolvedUrl);
+      setStoreStatus(resolvedUrl ? "ready" : "missing");
+    }
+
+    loadStore();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
 
   return (
     <main
@@ -504,14 +547,15 @@ export default function Home() {
                       !product.sampleLink ||
                       product.sampleLink.includes("ID_FILE")
                     }
-                    className={`mt-2 block rounded-full px-2 py-2 text-center text-[10px] font-bold text-white transition sm:text-xs ${!product.sampleLink ||
+                    className={`mt-2 block rounded-full px-2 py-2 text-center text-[10px] font-bold text-white transition sm:text-xs ${
+                      !product.sampleLink ||
                       product.sampleLink.includes("ID_FILE")
-                      ? "cursor-not-allowed bg-gray-400"
-                      : "bg-[#E85D75] hover:bg-[#C43C74]"
-                      }`}
+                        ? "cursor-not-allowed bg-gray-400"
+                        : "bg-[#E85D75] hover:bg-[#C43C74]"
+                    }`}
                   >
                     {product.sampleLink &&
-                      !product.sampleLink.includes("ID_FILE")
+                    !product.sampleLink.includes("ID_FILE")
                       ? product.action
                       : "Sampel Belum Tersedia"}
                   </a>
@@ -572,15 +616,20 @@ export default function Home() {
             sesuai dengan kebutuhanmu.
           </p>
           <a
-            href={destinationUrl}
+            href={storeUrl || "#hubungi"}
             target={storeUrl ? "_blank" : undefined}
             rel={storeUrl ? "noopener noreferrer" : undefined}
+            aria-disabled={storeStatus === "loading"}
             className="mt-9 inline-flex w-full items-center justify-center rounded-full bg-[#C43C74] px-7 py-4 font-extrabold text-white shadow-[0_5px_0_#962B58] transition hover:-translate-y-1 sm:w-auto sm:min-w-[320px]"
           >
-            Dapatkan Produk Sekarang →
+            {storeStatus === "loading"
+              ? "Memuat Link Produk..."
+              : "Dapatkan Produk Sekarang →"}
           </a>
           <p className="mt-4 text-xs leading-6 text-[#7A898A]">
-            Klik tombol untuk melihat pilihan produk digital yang tersedia.
+            {storeStatus === "missing"
+              ? "Link toko belum tersedia di database."
+              : "Klik tombol untuk melihat pilihan produk digital yang tersedia."}
           </p>
         </div>
       </section>
@@ -672,12 +721,15 @@ export default function Home() {
             kebutuhanmu.
           </p>
           <a
-            href={destinationUrl}
+            href={storeUrl || "#paket"}
             target={storeUrl ? "_blank" : undefined}
             rel={storeUrl ? "noopener noreferrer" : undefined}
+            aria-disabled={storeStatus === "loading"}
             className="mt-9 inline-flex rounded-full bg-[#FDFFD2] px-9 py-4 font-extrabold text-[#263F46] shadow-[0_5px_0_#A64D75] transition hover:-translate-y-1"
           >
-            Lihat Produk Sekarang →
+            {storeStatus === "loading"
+              ? "Memuat Link Produk..."
+              : "Lihat Produk Sekarang →"}
           </a>
         </div>
       </section>
